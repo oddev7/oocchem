@@ -22,11 +22,6 @@
 
     <header>
         <a href="index.html"><h2>OOC d.o.o.</h2></a>
-
-        <!--nav>
-            <!a href="#part-1">Home</a>
-            <a href="terms">Terms & conditions</a>
-        </nav-->
     </header>
 
 
@@ -39,10 +34,10 @@
 
         <form>
             <input
+                id="tracking-number-input"
                 type="text"
                 placeholder="Tracking number"
                 name="tracking_number"
-                id="tracking-number-input"
             >
             <button type="submit">Track</button>
         </form>
@@ -52,30 +47,37 @@
         const params = new URLSearchParams(window.location.search);
         const trackingId = params.get("tracking_number");
 
-        if (trackingId) {
+        async function showTrackingInfo() {
+            if (!trackingId) return;
+
             document.querySelector("#tracking-number-input").value = trackingId;
             document.getElementById("tracking-number").scrollIntoView();
 
-            the_info = `There is currently no shipment with that tracking ID. (${trackingId})`
-            tracking_infos = {
-                "23112026_03" : [
-                    `23.11.2026 10:50 - <b>Tracking ID: ${trackingId}</b>`, 
-                    `23.11.2026 10:50 - <b>Shipment entered into system</b>`, 
-                ], 
-            }
+            const result = document.getElementById("tracking-number");
 
-            if (tracking_infos[trackingId])
-            {
-                the_info = ""
-                tracking_infos[trackingId].forEach(element => {
-                    the_info += element + "<br>"
-                });
+            try {
+                const response = await fetch("data.json");
+                if (!response.ok) {
+                    throw new Error(`Could not load tracking data (${response.status}).`);
+                }
+
+                const data = await response.json();
+                const trackingInfo = data.tracking_infos[trackingId];
+
+                if (trackingInfo) {
+                    result.innerHTML = trackingInfo.join("<br>");
+                } else {
+                    result.textContent = `There is currently no shipment with that tracking ID. (${trackingId})`;
+                }
+            } catch (error) {
+                result.textContent = "Could not load tracking information. Please try again later.";
+                console.error(error);
             }
-            
-            document.getElementById("tracking-number").innerHTML = the_info;
         }
 
-
+        if (trackingId && trackingId.length > 2) {
+            showTrackingInfo();
+        }
 
     </script>
 
